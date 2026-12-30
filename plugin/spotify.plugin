@@ -1,5 +1,5 @@
 #!name=Spotify(>=iOS15)
-#!desc=2026.10.18 去广告、解锁点播与随机限制；音质不支持超高
+#!desc=2026.12.30 去广告、解锁点播与随机限制；音质不支持超高
 #!openUrl=https://github.com/gabrielpondc/rules
 # 仓库地址 https://github.com/gabrielpondc/rules
 # 功能: 1.去除播放广告 2.歌手/专辑列表正常展示 3.去除随机播放 4.改写设备档位解锁点播
@@ -7,8 +7,8 @@
 # 已知限制: 音质不支持超高(服务端下发)；账户页套餐展示为 protobuf(spotify.pam.v2)不可改写
 
 [Rewrite]
-# 必须删除 If-None-Match：否则 bootstrap/customize 返回 304(无响应体)，脚本无从改写
-^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com(?::443)?\/(?:bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize)\/?(?:\?.*)?$ header-del if-none-match
+# 必须删除 If-None-Match：否则 bootstrap/customize/nebula 返回 304(无响应体)，脚本无从改写
+^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com(?::443)?\/(?:bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize|nebula\/v1\/configuration\/attributes)\/?(?:\?.*)?$ header-del if-none-match
 
 [Mitm]
 hostname = spclient.wg.spotify.com, *-spclient.spotify.com
@@ -21,6 +21,10 @@ http-request ^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com(
 http-request ^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com(?::443)?\/(?:artistview\/v1\/artist|album-entity-view\/v2\/album)\/ script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-json.js, timeout=10, tag=spotifyJson
 # 首页/浏览/滚动流里的插入式推广位(protobuf 字段剔除)
 http-response ^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com(?::443)?\/(?:browsita\/v\d+\/browse|casita\/v\d+\/home\/default|scrollsita\/v\d+\/scroll\/spotify)(?:\/|\?|$) script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-feed-ad.js, requires-body=true, binary-body-mode=true, timeout=10, tag=spotifyFeedAd
+# 新版客户端启动后从 nebula 取 account attributes（免费档同样是 free），和 bootstrap 是同一套属性
+http-response ^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com(?::443)?\/nebula\/v1\/configuration\/attributes(?:\?.*)?$ script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-nebula.js, requires-body=true, binary-body-mode=true, timeout=20, tag=spotifyNebula
+# 兜底：清空 ad-logic/prefetch 与 ads/v3/ads 返回的广告 pod
+http-response ^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com(?::443)?\/(?:ad-logic\/prefetch|ads\/v3\/ads)(?:\?.*)?$ script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-ad-empty.js, requires-body=true, timeout=20, tag=spotifyAdEmpty
 
 [Rule]
 # 账户页套餐数据为 protobuf 二进制，无法改写；丢弃后客户端拿不到真实套餐，不再展示 Free

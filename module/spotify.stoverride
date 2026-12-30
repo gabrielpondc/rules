@@ -1,5 +1,5 @@
 name: Spotify解锁(>=iOS15)
-desc: 2026.10.18 去广告、解锁点播与随机限制；音质不支持超高
+desc: 2026.12.30 去广告、解锁点播与随机限制；音质不支持超高
 
 http:
   mitm:
@@ -31,6 +31,17 @@ http:
       require-body: true
       binary-mode: true
       timeout: 10
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/nebula\/v1\/configuration\/attributes
+      name: spotify_nebula
+      type: response
+      require-body: true
+      binary-mode: true
+      timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(ad-logic\/prefetch|ads\/v3\/ads)
+      name: spotify_ad_empty
+      type: response
+      require-body: true
+      timeout: 10
 
 script-providers:
   spotify_caps:
@@ -47,4 +58,10 @@ script-providers:
     interval: 86400
   spotify_feed_ad:
     url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-feed-ad.js
+    interval: 86400
+  spotify_nebula:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-nebula.js
+    interval: 86400
+  spotify_ad_empty:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-ad-empty.js
     interval: 86400

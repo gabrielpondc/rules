@@ -1,13 +1,13 @@
 #!name=Spotify(>=iOS15)
-#!desc=2026.10.18 去广告、解锁点播与随机限制；音质不支持超高
+#!desc=2026.12.30 去广告、解锁点播与随机限制；音质不支持超高
 # 仓库地址 https://github.com/gabrielpondc/rules
 # 功能: 1.去除播放广告 2.歌手/专辑列表正常展示 3.去除随机播放 4.改写设备档位解锁点播
 # 注意: 曲目置灰若因"账号注册地与 IP 归属地不符"，属服务端判定，本模块无法解决
 # 已知限制: 音质不支持超高(服务端下发)；账户页套餐展示为 protobuf(spotify.pam.v2)不可改写
 
 [Header Rewrite]
-# 必须删除 If-None-Match：否则 bootstrap/customize 返回 304(无响应体)，脚本无从改写
-http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize)$ header-del if-none-match
+# 必须删除 If-None-Match：否则 bootstrap/customize/nebula 返回 304(无响应体)，脚本无从改写
+http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize|nebula\/v1\/configuration\/attributes)$ header-del if-none-match
 
 [MITM]
 hostname = %APPEND% spclient.wg.spotify.com, *-spclient.spotify.com
@@ -18,6 +18,10 @@ spotify-proto = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.co
 spotify-gabo = type=http-request,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/gabo-receiver-service\/,requires-body=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-gabo.js,script-update-interval=0
 spotify-json = type=http-request,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(artistview\/v1\/artist|album-entity-view\/v2\/album)\/,requires-body=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-json.js,script-update-interval=0
 spotify-feed-ad = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(browsita\/v\d+\/browse|casita\/v\d+\/home\/default|scrollsita\/v\d+\/scroll\/spotify)(\/|\?),requires-body=1,binary-body-mode=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-feed-ad.js,script-update-interval=0
+# 新版客户端启动后从 nebula 取 account attributes（免费档同样是 free），和 bootstrap 是同一套属性
+spotify-nebula = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/nebula\/v1\/configuration\/attributes,requires-body=1,binary-body-mode=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-nebula.js,script-update-interval=0
+# 兜底：清空 ad-logic/prefetch 与 ads/v3/ads 返回的广告 pod
+spotify-ad = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(ad-logic\/prefetch|ads\/v3\/ads),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-ad-empty.js,script-update-interval=0
 
 [Rule]
 # 账户页套餐数据为 protobuf 二进制，无法改写；丢弃后客户端拿不到真实套餐，不再展示 Free

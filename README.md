@@ -41,6 +41,24 @@ qx去广告无效的解决办法:
 
 ### 更新记录
 
+#### 2026.12.30（相对 2026.10.18 版）
+
+改了什么：
+
+| 变更 | 之前 | 现在 |
+| :-----| :---- | :---- |
+| 账号属性来源 | 只改 `bootstrap` / `customize` | 新增 `nebula/v1/configuration/attributes` 属性表改写（`spotify-nebula.js`） |
+| ETag 处理 | 只对 `bootstrap` / `customize` 删 `If-None-Match` | 加上 `nebula`，否则返回 304(无响应体) 脚本无从改写 |
+| 广告 pod | 只靠属性里的 `ads` 与首页推广位剔除 | 新增 `spotify-ad-empty.js`：清空 `/ad-logic/prefetch`、`/ads/v3/ads` 返回的广告 pod |
+
+为什么这么改（排查结论，基于 2026-12-30 抓包，Spotify 9.2.10.3040 / iOS 27.3.1）：
+
+- 整个启动过程 0 次 `bootstrap/v1/bootstrap`、0 次 `user-customization-service/v1/customize`，`spotify-proto-ev3.js` 没有落点。
+- 账号档位改由 `GET /nebula/v1/configuration/attributes` 下发：198 条属性，与 bootstrap 的 `accountAttributes` 是同一套 `AccountAttribute`(2=boolValue / 3=longValue / 4=stringValue)。免费档为 `catalogue=free`、`type=free`、`name="Spotify Free"`、`player-license=mft`、`on-demand=false`、`smart-shuffle=FORCED`、`streaming-rules="shuffle-mode"`。该请求带 `If-None-Match`、响应有 `ETag`，所以要一起删头。
+- 广告走 JSON：`/ad-logic/v3/config`、`/ad-logic/prefetch`(返回 `{"pod":{"stream":[...]}}`)、`/ads/v3/ads?slots=preroll|marquee`(返回 preroll 视频广告)。
+
+排查提示：如果抓包里 `device-capabilities` 的 `license` 还是 `mft`、`pam-view-service` 还是 200，说明这份抓包没经过规则引擎（例如手机 Wi-Fi 代理直接指到 Charles/Thor，MITM 看不到明文），先确认链路再怀疑规则。
+
 #### 2026.10.18（相对 2025.06.27 版）
 
 改了什么：
