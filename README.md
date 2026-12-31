@@ -61,6 +61,20 @@ qx去广告无效的解决办法:
 
 ### 更新记录
 
+#### 2026.12.31 电脑端：侧边栏/头像菜单还挂着「升级 Premium」
+
+左侧栏那一项是 xpui 的 product state 画出来的（`loggedin_upgrade_menu`），它读的就是 nebula 那份账号属性里的
+`catalogue` / `type` / `name` / `unrestricted` / `ads`（SpotX 的 `product_state` 补丁 override 的也是这几个，外加 `product` / `streaming`）。
+免费档 nebula 里 `catalogue=free`、`type=free`、`streaming=false`，而且服务端根本不下发 `product` 这个名字。
+
+| 变更 | 之前 | 现在 |
+| :-----| :---- | :---- |
+| nebula 属性补齐 | 只改服务端已经下发的字段（`catalogue`/`type`/`name`/`unrestricted`/`ads`…） | `js/spotify-desktop-nebula.js` 再补两条会员档才有的：`streaming=true`、`product="premium"`（服务端没这条，脚本自己写进去） |
+| 没有的字符串属性 | 只给缺失的 bool 属性补条目 | 缺失的 string 属性也补条目（`buildStringEntry`） |
+
+- 只影响电脑端 `js/spotify-desktop-nebula.js`，手机端没动。
+- 另外：`2026-12-31 14_44_09.log` 里六个旧脚本都在，没有 `spotifyDesktopNebula`（也没有 `spotifyDesktopProto`，1.3.14 本来就不请求 `customize`），说明当时 Loon 加载的还是 14:41 之前那版插件（raw.githubusercontent.com 有几分钟缓存）。重新添加/刷新插件、`⌘Q` 退出 Spotify 重开，日志里出现 `spotifyDesktopNebula` 才算生效。
+
 #### 2026.12.31 电脑端修复（新版桌面端 1.3.14.3042 / 131403042）
 
 改了什么（仍然只动电脑端独立文件，手机端一行没改）：

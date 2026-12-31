@@ -5,6 +5,8 @@
 // 免费档: catalogue=free / type=free / name="Spotify Free" / player-license=mft /
 //         on-demand=false / smart-shuffle=FORCED / streaming-rules="shuffle-mode"
 // 会员档对照(desktop primum.trace): unrestricted=true / shuffle=false / smart-shuffle=AVAILABLE
+// xpui 的 product state 还看 ad/catalogue/type/name/unrestricted/streaming 这些字段(SpotX 的
+// product_state 补丁同款)，所以除服务端下发的外，缺的补上 product=premium / streaming=true。
 // 按 wire format 直接改写，不引 protobuf 描述；未知字段原样保留。
 (function () {
     const SET_BOOL = {
@@ -19,7 +21,8 @@
         "shuffle-eligible": true,
         "shuffle": false,
         "pick-and-shuffle": false,
-        "unrestricted": true
+        "unrestricted": true,
+        "streaming": true
     };
     const SET_STRING = {
         "catalogue": "premium",
@@ -29,7 +32,8 @@
         "financial-product": "pr:premium,tc:0",
         "smart-shuffle": "AVAILABLE",
         "streaming-rules": "",
-        "nft-disabled": "1"
+        "nft-disabled": "1",
+        "product": "premium"
     };
     const DELETE = {};
     [
@@ -168,6 +172,16 @@
         ]);
     }
 
+    function buildStringEntry(name, value) {
+        const nameBytes = toBytes(name);
+        const valBytes = toBytes(value);
+        const inner = concat([new Uint8Array([0x22].concat(encodeVarint(valBytes.length))), valBytes]);
+        return concat([
+            new Uint8Array([0x0a].concat(encodeVarint(nameBytes.length))), nameBytes,
+            new Uint8Array([0x12].concat(encodeVarint(inner.length))), inner
+        ]);
+    }
+
     function rewrite(buf) {
         const chunks = [];
         const seen = {};
@@ -205,6 +219,13 @@
         for (const name in SET_BOOL) {
             if (!seen[name]) {
                 const entry = buildEntry(name, SET_BOOL[name]);
+                chunks.push(new Uint8Array([0x0a].concat(encodeVarint(entry.length))), entry);
+                changed++;
+            }
+        }
+        for (const name in SET_STRING) {
+            if (!seen[name]) {
+                const entry = buildStringEntry(name, SET_STRING[name]);
                 chunks.push(new Uint8Array([0x0a].concat(encodeVarint(entry.length))), entry);
                 changed++;
             }
