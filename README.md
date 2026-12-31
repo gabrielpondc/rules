@@ -44,7 +44,47 @@ qx去广告无效的解决办法:
 | qx | Rewrite:https://raw.githubusercontent.com/gabrielpondc/rules/master/module/spotify.conf |
 | Shadowrocket | https://raw.githubusercontent.com/gabrielpondc/rules/master/module/spotify.stoverride |
 
+### 电脑端（macOS / Windows 桌面客户端）
+
+> 上面那张表是手机端(iOS)；电脑端是独立的一套，互不影响
+> 适配 Spotify 桌面客户端(XPUI，`device-capabilities` 的 `device_type=computer`)
+> 功能: 去除播放与界面广告(歌词页 upsell / Canvas 广告 / 首页轮播 / 排行榜 / 赞助歌单)、改写账号属性解锁点播与随机限制
+> 改完规则后退出 Spotify 桌面端重开：customize / remote-config 只在启动时拉一次
+> 已知限制: 音质不支持超高(服务端下发)；桌面首页(GraphQL `home`)暂无免费档样本，未处理
+
+| 软件 | 链接 |
+| :-----| :---- |
+| Surge | https://raw.githubusercontent.com/gabrielpondc/rules/master/module/spotify-desktop.module |
+| Loon | https://raw.githubusercontent.com/gabrielpondc/rules/master/plugin/spotify-desktop.plugin |
+| qx | Rewrite:https://raw.githubusercontent.com/gabrielpondc/rules/master/module/spotify-desktop.conf |
+| Shadowrocket | https://raw.githubusercontent.com/gabrielpondc/rules/master/module/spotify-desktop.stoverride |
+
 ### 更新记录
+
+#### 2026.12.31 电脑端（新增，独立规则）
+
+改了什么（手机端的文件一行没动，桌面端全部是新文件）：
+
+| 变更 | 之前 | 现在 |
+| :-----| :---- | :---- |
+| 新规则 | 只有手机端 `spotify.plugin` / `spotify.module` / `spotify.conf` / `spotify.stoverride` | 新增 `plugin/spotify-desktop.plugin`、`module/spotify-desktop.module`、`module/spotify-desktop.conf`、`module/spotify-desktop.stoverride`，脚本是独立的 `js/spotify-desktop-*.js` |
+| 设备档位 | 未处理 | `spotify-desktop-caps.js`：`device-capabilities` 的 `effective_license` 由 `tft` 改为 `premium`（会员档的 `license` 也是 `tft`，所以只改 effective_license） |
+| 账号属性 | 未处理 | `spotify-desktop-customize.js`：`user-customization-service/v1/customize` 的 protobuf 改 `accountAttributes`（catalogue/type/name/player-license/on-demand/unrestricted/offline/ads/shuffle-eligible/shuffle/smart-shuffle/streaming-rules…），不合并手机端那份 iOS 开关表 |
+| remote-config 广告开关 | 未处理 | `spotify-desktop-remote-config.js`：`remote-config-resolver/v3/configuration` 里 10 个 `desktop-ui` 开关置 false（enableLyricsUpsell / enableCanvasAds / allowSwitchingBetweenHomeAdsAndHpto / enableEsperantoMigrationLeaderboard / enableLeaderboardCrossOriginIframe / embeddedAdsPrioritizeCanvas / enableEmbeddedAdsCarousel / enableSponsoredPlaylistV2 / enableSponsoredPlaylistV2ScrollCard / enable_ad_feedback_milestone_1） |
+| 广告位清单 | 未处理 | `spotify-desktop-ad-config.js`：`ads/v2/config` 免费档多出 stream/leaderboard/preroll/embedded-npv/embedded-playlist/sponsored-playlist/stream-user-actions，裁成会员档那份（只留 hpto + podcast-*） |
+| 广告 pod 兜底 | 未处理 | `spotify-desktop-ad-empty.js`：清 `/ad-logic/prefetch`、`/ads/v3/ads` 的 pod，其它字段（ad_decision_tree 等）保留 |
+| 赞助歌单 | 未处理 | `spotify-desktop-promo.js`：`/sponsoredplaylist/v1/sponsored` 的 `sponsorships` 置空 |
+| 回传阻断 | 未处理 | `spotify-desktop-gabo.js`：拦 `gabo-receiver-service` 的 POST，回 200 `{"errors":[]}` + CORS 头；OPTIONS 预检放行 |
+| If-None-Match | 未处理 | `[Rewrite]` / `[Header Rewrite]` 删 customize 与 remote-config-resolver 的 If-None-Match（两者响应都带 ETag，304 就没响应体可改） |
+
+为什么这么改（排查结论，基于 2026-12-31 桌面端抓包，客户端 Spotify/128600502 OSX_ARM64 1.2.86.502）：
+
+- 电脑端界面跑在 CEF 里的网页(origin=`https://xpui.app.spotify.com`)，跨域请求先发 OPTIONS 预检、响应都带 `access-control-allow-origin`，所以拦请求的脚本要自己回 CORS 头，并且只拦 POST（OPTIONS 放行）。
+- 免费号 `device-capabilities` 是 `license=tft, effective_license=tft, audio_quality=HIGH, supports_hifi{fully_supported:false,user_eligible:false}`；会员号是 `license=tft, effective_license=premium, audio_quality=HIFI_24, supports_hifi{true,true}`。档位开关在 `effective_license`（`license` 两边都是 `tft`）。跟手机端一样不改音质字段。
+- 电脑端广告三处：`ads/v2/config`(slot 清单)、`ad-logic/prefetch`(决策)、`ads/v3/ads?slots=...`(取广告)。免费号 `ads/v2/config` 有 `stream`/`leaderboard`/`preroll`/`embedded-npv`/`embedded-playlist`/`sponsored-playlist`/`stream-user-actions`，会员号只有 `hpto` + `podcast-*`。这次免费号抓包里 `ads/v3/ads` 回的已经是空 pod(19/26/10/27 字节)，广告没下发，所以规则主要靠清单裁剪 + remote-config 开关提前掐掉。
+- `remote-config-resolver/v3/configuration`：免费号 98 个 `desktop-ui` 开关、会员号 115 个。免费号独有 enableLyricsUpsell / enableCanvasAds / allowSwitchingBetweenHomeAdsAndHpto / enableEsperantoMigrationLeaderboard / enableLeaderboardCrossOriginIframe / embeddedAdsPrioritizeCanvas / embeddedAdsRefreshTimeInterval(=360) / enableEmbeddedAdsCarousel / enableSponsoredPlaylistV2 / enableSponsoredPlaylistV2ScrollCard / enable_ad_feedback_milestone_1 等；会员号多出 enableShuffleSettings / enablePremiumFlagForLyrics / enableYourDJ 等会员功能开关（没补，只关广告）。
+- 电脑端 customize 响应(免费 gzip 7.7KB / 会员解压 21KB)和手机端是同一个 `UcsResponseWrapper`，`accountAttributes` 属性名一致；`assignedValues` 是 `core-*` / `client-desktop-shell` 这套（手机端是 `ios-*`）。所以桌面脚本只改 `accountAttributes`，不合并手机端那份 875 条 iOS 开关表（只有 108 条同名，还会把 core-player / core-ads 等覆盖成 iOS 的值）。
+- 还没做的：桌面首页是 `api-partner.spotify.com/pathfinder/v2/query`(GraphQL `home`)，免费号这份抓包里没点首页，没有样本所以没做；`exp.wg.spotify.com/premium-marketing/marketingPage`(升级页内容)要用户点开升级页才请求，属性改完后客户端不再当免费号，也没拦。
 
 #### 2026.12.30（相对 2026.10.18 版）
 

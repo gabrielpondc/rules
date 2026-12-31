@@ -1,0 +1,66 @@
+name: Spotify桌面端
+desc: 2026.12.31 电脑端去广告、解锁点播与随机限制；音质不支持超高
+
+http:
+  mitm:
+    - 'spclient.wg.spotify.com'
+    - '*-spclient.spotify.com'
+  script:
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/device-capabilities\/v\d+\/capabilities
+      name: spotify_desktop_caps
+      type: response
+      require-body: true
+      timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize)$
+      name: spotify_desktop_proto
+      type: response
+      require-body: true
+      binary-mode: true
+      timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/remote-config-resolver\/v3\/configuration
+      name: spotify_desktop_remote_config
+      type: response
+      require-body: true
+      timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/ads\/v2\/config
+      name: spotify_desktop_ad_config
+      type: response
+      require-body: true
+      timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(ad-logic\/prefetch|ads\/v3\/ads)
+      name: spotify_desktop_ad_empty
+      type: response
+      require-body: true
+      timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/sponsoredplaylist\/v1\/sponsored
+      name: spotify_desktop_promo
+      type: response
+      require-body: true
+      timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/gabo-receiver-service\/
+      name: spotify_desktop_gabo
+      type: request
+      timeout: 10
+
+script-providers:
+  spotify_desktop_caps:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-caps.js
+    interval: 86400
+  spotify_desktop_proto:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-customize.js
+    interval: 86400
+  spotify_desktop_remote_config:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-remote-config.js
+    interval: 86400
+  spotify_desktop_ad_config:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-ad-config.js
+    interval: 86400
+  spotify_desktop_ad_empty:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-ad-empty.js
+    interval: 86400
+  spotify_desktop_promo:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-promo.js
+    interval: 86400
+  spotify_desktop_gabo:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-gabo.js
+    interval: 86400
