@@ -32,6 +32,11 @@ qx去广告无效的解决办法:
 > 这是服务端判定(弹"所在地与注册地不符"即为命中)，客户端脚本无法解决；  
 > 处理方式: 让出口节点地区与账号注册地一致，或在弹窗内更新账号地区。
 
+> 想让 Spotify 单独走某个节点：编辑 Loon 插件文件，在 `[Rule]` 段里把  
+> `# DOMAIN-SUFFIX,spotify.com,节点名` / `scdn.co` / `spotifycdn.com` 三行的 `#` 去掉，  
+> `节点名` 换成 Loon 里已有的节点或策略组名字。插件规则排在订阅规则前面，能盖过主配置的  
+> `DOMAIN-KEYWORD,spotify`；日志里的 `match rule:` 会显示命中的是这一条。
+
 | 软件 | 链接 |
 | :-----| :---- |
 | Surge | https://raw.githubusercontent.com/gabrielpondc/rules/master/module/spotify.module |
