@@ -49,15 +49,15 @@ qx去广告无效的解决办法:
 | :-----| :---- | :---- |
 | 账号属性来源 | 只改 `bootstrap` / `customize` | 新增 `nebula/v1/configuration/attributes` 属性表改写（`spotify-nebula.js`） |
 | ETag 处理 | 只对 `bootstrap` / `customize` 删 `If-None-Match` | 加上 `nebula`，否则返回 304(无响应体) 脚本无从改写 |
-| 广告 pod | 只靠属性里的 `ads` 与首页推广位剔除 | 新增 `spotify-ad-empty.js`：清空 `/ad-logic/prefetch`、`/ads/v3/ads` 返回的广告 pod（含 `preroll`/`marquee`/`npv-scroll` 等 slot，按 slot 回空数组） |
-| 账户页套餐行 | `URL-REGEX` 丢弃 `pam-view-service`（只能隐藏 Free） | 新增 `spotify-pam.js`：改写它返回的 protobuf，直接显示 `Spotify Premium` |
+| 广告 pod | 只靠属性里的 `ads` 与首页推广位剔除 | 新增 `spotify-ad-empty.js`：清空 `/ad-logic/prefetch`、`/ads/v3/ads` 返回的广告 pod（`preroll`/`marquee`/`embedded-npv`/`embedded-playlist` 等 slot 全覆盖，按 slot 回空数组） |
+| 账户页套餐行 | `URL-REGEX` 丢弃 `pam-view-service`（只能隐藏 Free） | 新增 `spotify-pam.js`：改写 `pam-view-service` 返回的 protobuf（`GetPremiumPlanRow` 套餐行 + `pam.v2 GetYourPremiumBadge` 徽章），直接显示 `Spotify Premium` |
 
 为什么这么改（排查结论，基于 2026-12-30 抓包，Spotify 9.2.10.3040 / iOS 27.3.1）：
 
 - 整个启动过程 0 次 `bootstrap/v1/bootstrap`、0 次 `user-customization-service/v1/customize`，`spotify-proto-ev3.js` 没有落点。
 - 账号档位改由 `GET /nebula/v1/configuration/attributes` 下发：198 条属性，与 bootstrap 的 `accountAttributes` 是同一套 `AccountAttribute`(2=boolValue / 3=longValue / 4=stringValue)。免费档为 `catalogue=free`、`type=free`、`name="Spotify Free"`、`player-license=mft`、`on-demand=false`、`smart-shuffle=FORCED`、`streaming-rules="shuffle-mode"`。该请求带 `If-None-Match`、响应有 `ETag`，所以要一起删头。
-- 广告走 JSON：`/ad-logic/v3/config`、`/ad-logic/prefetch`(返回 `{"pod":{"stream":[...]}}`)、`/ads/v3/ads?slots=preroll|marquee`(返回 preroll 视频广告)。
-- 账户页套餐行来自 `GET /pam-view-service/v1/GetPremiumPlanRow`，响应只有 63 字节 protobuf：3/18 号字段是 `"Spotify Free"`、4 号是颜色 `#B3B3B3`、12 号是 `{1:"查看可用套餐"}`、16 号是 bool。按 wire format 把两处字符串换成 `"Spotify Premium"` 即可，不用再 REJECT。
+- 广告走 JSON：`/ad-logic/v3/config`(slot 清单)、`/ad-logic/prefetch`(返回 `{"pod":{"stream":[...]}}`)、`/ads/v3/ads?slots=...`。2026-12-31 抓包里出现的 slot：`preroll`(18KB)、`marquee`、`embedded-npv`(27KB，正在播放页那张大卡)、`embedded-playlist`(23KB)。
+- 账户页套餐数据来自 `pam-view-service`，都是小 protobuf：`GET /v1/GetPremiumPlanRow`(63 字节，3/18 号字段 `"Spotify Free"`、4 号 `#B3B3B3`、12 号 `{1:"查看可用套餐"}`、16 号 bool)、`POST /spotify.pam.v2.PamViewService/GetYourPremiumBadge`(25 字节，1 号 `"Spotify Free"`、2 号 1、3 号 `#B3B3B3`)。按 wire format 把字符串换成 `"Spotify Premium"` 即可，不用再 REJECT。
 
 排查提示：如果抓包里 `device-capabilities` 的 `license` 还是 `mft`、`pam-view-service` 响应里还是 `"Spotify Free"`，说明这份抓包没经过规则引擎（例如手机 Wi-Fi 代理直接指到 Charles/Thor，MITM 看不到明文），先确认链路再怀疑规则。
 
