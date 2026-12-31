@@ -38,7 +38,10 @@
                 pod: {}
             }) };
         } else {
-            result = { body: JSON.stringify({ pod: {} }) };
+            // 服务端自己没广告时返回 {"pod":{"marquee":[]}}，保留 slot 键更贴近原生形态
+            const emptyPod = {};
+            for (let i = 0; i < slots.length; i++) emptyPod[slots[i]] = [];
+            result = { body: JSON.stringify({ pod: emptyPod }) };
         }
         console.log(`[spotify-ad] cleared ${slots.join(",")}`);
     } catch (e) {

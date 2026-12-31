@@ -49,7 +49,7 @@ qx去广告无效的解决办法:
 | :-----| :---- | :---- |
 | 账号属性来源 | 只改 `bootstrap` / `customize` | 新增 `nebula/v1/configuration/attributes` 属性表改写（`spotify-nebula.js`） |
 | ETag 处理 | 只对 `bootstrap` / `customize` 删 `If-None-Match` | 加上 `nebula`，否则返回 304(无响应体) 脚本无从改写 |
-| 广告 pod | 只靠属性里的 `ads` 与首页推广位剔除 | 新增 `spotify-ad-empty.js`：清空 `/ad-logic/prefetch`、`/ads/v3/ads` 返回的广告 pod |
+| 广告 pod | 只靠属性里的 `ads` 与首页推广位剔除 | 新增 `spotify-ad-empty.js`：清空 `/ad-logic/prefetch`、`/ads/v3/ads` 返回的广告 pod（含 `preroll`/`marquee`/`npv-scroll` 等 slot，按 slot 回空数组） |
 | 账户页套餐行 | `URL-REGEX` 丢弃 `pam-view-service`（只能隐藏 Free） | 新增 `spotify-pam.js`：改写它返回的 protobuf，直接显示 `Spotify Premium` |
 
 为什么这么改（排查结论，基于 2026-12-30 抓包，Spotify 9.2.10.3040 / iOS 27.3.1）：
