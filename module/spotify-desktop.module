@@ -5,11 +5,12 @@
 # 功能: 1.去除播放与界面广告 2.改写账号属性解锁点播与随机限制
 # 注意: 曲目置灰若因"账号注册地与 IP 归属地不符"，属服务端判定，本模块无法解决
 # 已知限制: 音质不支持超高(服务端下发)
-# 改完规则后退出 Spotify 桌面端重开：customize / remote-config 只在启动时拉一次
+# 改完规则后退出 Spotify 桌面端重开：nebula / customize / remote-config 只在启动时拉一次
 
 [Header Rewrite]
-# 必须删除 If-None-Match：否则 customize / remote-config 返回 304(无响应体)，脚本无从改写
-http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize|remote-config-resolver\/v3\/configuration)$ header-del if-none-match
+# 必须删除 If-None-Match：否则这些响应返回 304(无响应体)，脚本无从改写
+# 重点是 nebula / customize / remote-config / ads/v2/config
+http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize|nebula\/v1\/configuration\/attributes|remote-config-resolver\/v3\/configuration|device-capabilities\/v\d+\/capabilities|ads\/v2\/config|ad-logic\/prefetch|ads\/v3\/ads|sponsoredplaylist\/v1\/sponsored)(\?.*)?$ header-del if-none-match
 
 [MITM]
 hostname = %APPEND% spclient.wg.spotify.com, *-spclient.spotify.com
@@ -17,7 +18,8 @@ hostname = %APPEND% spclient.wg.spotify.com, *-spclient.spotify.com
 [Script]
 spotify-desktop-caps = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/device-capabilities\/v\d+\/capabilities,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-caps.js,script-update-interval=0
 spotify-desktop-proto = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize),requires-body=1,binary-body-mode=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-customize.js,script-update-interval=0
-spotify-desktop-remote-config = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/remote-config-resolver\/v3\/configuration,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-remote-config.js,script-update-interval=0
+spotify-desktop-nebula = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/nebula\/v1\/configuration\/attributes,requires-body=1,binary-body-mode=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-nebula.js,script-update-interval=0
+spotify-desktop-remote-config = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/remote-config-resolver\/v3\/configuration,requires-body=1,binary-body-mode=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-remote-config.js,script-update-interval=0
 spotify-desktop-ad-config = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/ads\/v2\/config,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-ad-config.js,script-update-interval=0
 spotify-desktop-ad-empty = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(ad-logic\/prefetch|ads\/v3\/ads),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-ad-empty.js,script-update-interval=0
 spotify-desktop-promo = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/sponsoredplaylist\/v1\/sponsored,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-promo.js,script-update-interval=0

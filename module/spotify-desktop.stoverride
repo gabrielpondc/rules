@@ -6,6 +6,10 @@ http:
     - 'spclient.wg.spotify.com'
     - '*-spclient.spotify.com'
   script:
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize|nebula\/v1\/configuration\/attributes|remote-config-resolver\/v3\/configuration|device-capabilities\/v\d+\/capabilities|ads\/v2\/config|ad-logic\/prefetch|ads\/v3\/ads|sponsoredplaylist\/v1\/sponsored)(\?.*)?$
+      name: spotify_desktop_nocache
+      type: request
+      timeout: 10
     - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/device-capabilities\/v\d+\/capabilities
       name: spotify_desktop_caps
       type: response
@@ -17,10 +21,17 @@ http:
       require-body: true
       binary-mode: true
       timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/nebula\/v1\/configuration\/attributes
+      name: spotify_desktop_nebula
+      type: response
+      require-body: true
+      binary-mode: true
+      timeout: 20
     - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/remote-config-resolver\/v3\/configuration
       name: spotify_desktop_remote_config
       type: response
       require-body: true
+      binary-mode: true
       timeout: 20
     - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/ads\/v2\/config
       name: spotify_desktop_ad_config
@@ -43,11 +54,17 @@ http:
       timeout: 10
 
 script-providers:
+  spotify_desktop_nocache:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-qx-header.js
+    interval: 86400
   spotify_desktop_caps:
     url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-caps.js
     interval: 86400
   spotify_desktop_proto:
     url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-customize.js
+    interval: 86400
+  spotify_desktop_nebula:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-nebula.js
     interval: 86400
   spotify_desktop_remote_config:
     url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-desktop-remote-config.js

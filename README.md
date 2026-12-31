@@ -47,9 +47,9 @@ qx去广告无效的解决办法:
 ### 电脑端（macOS / Windows 桌面客户端）
 
 > 上面那张表是手机端(iOS)；电脑端是独立的一套，互不影响
-> 适配 Spotify 桌面客户端(XPUI，`device-capabilities` 的 `device_type=computer`)
+> 适配 Spotify 桌面客户端(XPUI，`device-capabilities` 的 `device_type=computer`，已跟进 1.3.14.3042 / 131403042)
 > 功能: 去除播放与界面广告(歌词页 upsell / Canvas 广告 / 首页轮播 / 排行榜 / 赞助歌单)、改写账号属性解锁点播与随机限制
-> 改完规则后退出 Spotify 桌面端重开：customize / remote-config 只在启动时拉一次
+> 改完规则后退出 Spotify 桌面端重开：nebula / customize / remote-config 只在启动时拉一次
 > 已知限制: 音质不支持超高(服务端下发)；桌面首页(GraphQL `home`)暂无免费档样本，未处理
 
 | 软件 | 链接 |
@@ -60,6 +60,23 @@ qx去广告无效的解决办法:
 | Shadowrocket | https://raw.githubusercontent.com/gabrielpondc/rules/master/module/spotify-desktop.stoverride |
 
 ### 更新记录
+
+#### 2026.12.31 电脑端修复（新版桌面端 1.3.14.3042 / 131403042）
+
+改了什么（仍然只动电脑端独立文件，手机端一行没改）：
+
+| 变更 | 之前 | 现在 |
+| :-----| :---- | :---- |
+| 账号属性来源 | 只改 `customize`；新版桌面端已不再请求它，账号一直停在免费档 | 新增 `js/spotify-desktop-nebula.js`，改写 `nebula/v1/configuration/attributes`：catalogue/type/name/player-license 改 premium，on-demand/offline/unrestricted 改 true，shuffle=false、smart-shuffle=AVAILABLE、ads=false，并删掉 `ad-use-adlogic`、`is-premium-eligible*` 等免费档属性 |
+| remote-config 编码 | 脚本只按 JSON 解析；桌面客户端协商成 protobuf，拿到的是一串 base64，直接 passthrough | `spotify-desktop-remote-config.js` 同时支持 JSON 和 protobuf：protobuf 里把 `desktop-ui` 的 10 个广告开关的 `BoolValue` 置 false |
+| 304 缓存 | 只删了 customize / remote-config 的 `If-None-Match`；`nebula`、`ads/v2/config`、`ad-logic/prefetch`、`ads/v3/ads` 命中 ETag 后回 304，脚本拿到空 body 无法改 | 四个客户端的删除头规则都覆盖 `nebula`、`device-capabilities`、`ads/v2/config`、`ad-logic/prefetch`、`ads/v3/ads`、`sponsoredplaylist`；Shadowrocket 也补了请求头脚本 `spotify-desktop-qx-header.js` |
+| 日志 | `spotifyDesktopProto` 整份日志一次都没触发；`ads/v2/config` 匹配到脚本但无输出 | 新版客户端走 nebula 后会打印 `[spotify-dnebula]`；remote-config 会打印 `[spotify-drc] protobuf switched off ...` |
+
+排查依据（日志 `2026-12-31 14_32_27.log`，客户端 `Spotify/131403042 OSX_ARM64`）：
+
+- 日志里完全没有 `customize` 请求，改成了 `GET /nebula/v1/configuration/attributes`（`cacheBody:0`，因带 `If-None-Match` 拿到 304）；而电脑端插件当时没有 nebula 规则，所以 `device-capabilities` 虽然改成了 premium，账号属性仍是 Free。
+- `remote-config-resolver/v3/configuration` 的桌面客户端响应是 protobuf（`ResolveResponse -> Configuration -> repeated AssignedValue`，里面能看到 `client-desktop-shell`、`show_offline_menu_option`、`exp-planner` 等），Loon 报 `无法解码数据块为UTF-8字符串`，旧脚本拿到 base64 后 JSON.parse 失败。
+- `ads/v2/config` 在日志里脚本被触发但没有输出，说明响应为空/304；`ad-logic/prefetch` 的 95KB 响应里确实有 `stream` pod，旧兜底脚本能清，但清单没裁掉时客户端还会继续要广告。
 
 #### 2026.12.31 电脑端（新增，独立规则）
 
