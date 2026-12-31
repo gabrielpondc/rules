@@ -182,6 +182,36 @@
         ]);
     }
 
+    // 回读改写后的 body，把关键字段打出来 -> 日志里直接能看到是否已经变成会员档
+    const CHECK = ["catalogue", "type", "name", "product", "streaming", "unrestricted",
+        "ads", "on-demand", "offline", "shuffle", "smart-shuffle", "streaming-rules"];
+    function valuesOf(buf) {
+        const vals = {};
+        const top = parseFields(buf);
+        for (let i = 0; i < top.length; i++) {
+            if (top[i].field !== 1 || top[i].wire !== 2) continue;
+            const ent = parseFields(top[i].payload);
+            let name = null, attr = null;
+            for (let j = 0; j < ent.length; j++) {
+                if (ent[j].field === 1 && ent[j].wire === 2) name = ascii(ent[j].payload);
+                if (ent[j].field === 2 && ent[j].wire === 2) attr = ent[j].payload;
+            }
+            if (name === null || attr === null) continue;
+            const vf = parseFields(attr);
+            for (let k = 0; k < vf.length; k++) {
+                const f = vf[k];
+                if (f.wire === 0) {
+                    const n = readVarint(f.raw, readVarint(f.raw, 0)[1])[0];
+                    if (f.field === 2) vals[name] = n !== 0;
+                    else if (f.field === 3) vals[name] = n;
+                } else if (f.field === 4 && f.wire === 2) {
+                    vals[name] = ascii(f.payload);
+                }
+            }
+        }
+        return vals;
+    }
+
     function rewrite(buf) {
         const chunks = [];
         const seen = {};
@@ -242,7 +272,15 @@
         const src = toU8(raw);
         if (!src || !src.length) throw new Error("non-binary body (check binary-body-mode)");
         const res = rewrite(src);
-        console.log(`[spotify-dnebula] ${src.length} -> ${res.out.length} bytes, ${res.changed} attrs`);
+        const vals = valuesOf(res.out);
+        const shown = CHECK.map(function (n) {
+            if (!Object.prototype.hasOwnProperty.call(vals, n)) return n + "=?";
+            return n + "=" + (typeof vals[n] === "string" ? JSON.stringify(vals[n]) : vals[n]);
+        }).join(" ");
+        console.log(`[spotify-dnebula] ${src.length} -> ${res.out.length} bytes, ${res.changed} attrs | ${shown}`);
+        if (vals.catalogue !== "premium" || vals.type !== "premium") {
+            console.log("[spotify-dnebula] WARN catalogue/type 还是 " + vals.catalogue + "/" + vals.type + "，客户端仍会按免费档处理");
+        }
         result = isQuanX
             ? { bodyBytes: res.out.buffer.slice(res.out.byteOffset, res.out.byteOffset + res.out.byteLength) }
             : { body: res.out };

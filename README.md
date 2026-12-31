@@ -71,6 +71,7 @@ qx去广告无效的解决办法:
 | :-----| :---- | :---- |
 | nebula 属性补齐 | 只改服务端已经下发的字段（`catalogue`/`type`/`name`/`unrestricted`/`ads`…） | `js/spotify-desktop-nebula.js` 再补两条会员档才有的：`streaming=true`、`product="premium"`（服务端没这条，脚本自己写进去） |
 | 没有的字符串属性 | 只给缺失的 bool 属性补条目 | 缺失的 string 属性也补条目（`buildStringEntry`） |
+| 怎么确认生效 | 日志只有 `7710 -> 7558 bytes, 29 attrs`，看不出改成了什么 | 改写后回读一遍 body，把关键字段值打进日志：`[spotify-dnebula] 7710 -> 7558 bytes, 29 attrs \| catalogue="premium" type="premium" name="Spotify Premium" product="premium" streaming=true unrestricted=true ads=false on-demand=true offline=true shuffle=false smart-shuffle="AVAILABLE" streaming-rules=""`；若 `catalogue`/`type` 还不是 premium 会多打一条 `[spotify-dnebula] WARN ...` |
 
 - 只影响电脑端 `js/spotify-desktop-nebula.js`，手机端没动。
 - 另外：`2026-12-31 14_44_09.log` 里六个旧脚本都在，没有 `spotifyDesktopNebula`（也没有 `spotifyDesktopProto`，1.3.14 本来就不请求 `customize`），说明当时 Loon 加载的还是 14:41 之前那版插件（raw.githubusercontent.com 有几分钟缓存）。重新添加/刷新插件、`⌘Q` 退出 Spotify 重开，日志里出现 `spotifyDesktopNebula` 才算生效。
