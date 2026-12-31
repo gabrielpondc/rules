@@ -54,6 +54,7 @@ qx去广告无效的解决办法:
 | 赞助歌单 | 原样下发（T-Mobile / Credit Karma 之类） | 新增 `spotify-promo.js`：把 `/sponsoredplaylist/v1/sponsored` 的 `sponsorships` 置空 |
 | 免费档歌单推荐位 | 歌单页插一张 `Only available for Spotify Premium Subscribers` 卡 | 同上脚本：从 `/vanilla/v1/views/hub2/nft/recommendations-in-free-tier-playlist` 的 `body` 里剔掉含 premium 的卡 |
 | 站内信内推弹窗 | `pendragon FetchMessageList` 下发 7 条 Premium 内推（下载 / 音质 / 订阅变更） | 新增 `spotify-pendragon.js`：按 wire format 丢掉含 `Premium`/`upsell`/`pdp:`/`download_button` 的 field 1 消息，连带 field 2 里同 key 的状态 |
+| 正在播放页推广位 | `scrollsita` 的正则只认 `/scrollsita/v1/scroll/spotify/` 或 `?`，实际路径是 `/scrollsita/v1/scroll/spotify:track:xxx`，`spotify-feed-ad.js` 从未命中 | 分隔符放宽为 `[\/:?]`（`plugin` / `module` / `stoverride` 与脚本内的 path 判断一起改） |
 
 为什么这么改（排查结论，基于 2026-12-30 抓包，Spotify 9.2.10.3040 / iOS 27.3.1）：
 
@@ -64,6 +65,8 @@ qx去广告无效的解决办法:
 - 除广告 pod 外还有三处推广位：`GET /sponsoredplaylist/v1/sponsored`(11 条赞助歌单，JSON)、`GET /vanilla/v1/views/hub2/nft/recommendations-in-free-tier-playlist`(6 张卡里 1 张只给 Premium 订阅者，JSON)、`POST /pendragon/.../ClientMessageService/FetchMessageList`(4433 字节 protobuf：field 1 = 7 条内推弹窗，field 2 = 51 条触发 key 的状态；内推那条里带 `Premium` 品牌名和 `upsell:streaming-quality:v1` / `pdp:ios_row_linkout:*` / `spotify:playlist:download_button` 这类 key)。
 
 排查提示：如果抓包里 `device-capabilities` 的 `license` 还是 `mft`、`pam-view-service` 响应里还是 `"Spotify Free"`，说明这份抓包没经过规则引擎（例如手机 Wi-Fi 代理直接指到 Charles/Thor，MITM 看不到明文），先确认链路再怀疑规则。
+
+Loon 调试级别日志（`[Debug]`）里带 `[JS Console]` 行，可以直接确认脚本有没有落点：`spotify-ad` 会打 `[spotify-ad] cleared stream`、`spotify-pam` 打 `[spotify-pam] 25 -> 28 bytes`、`spotify-nebula` 打 `[spotify-nebula] 7710 -> 7447 bytes`。若某个接口只有 `Request ended before remote selected` 而没有 `match http-response script:xxx`，就是正则没匹配上。
 
 #### 2026.10.18（相对 2025.06.27 版）
 
@@ -89,6 +92,7 @@ qx去广告无效的解决办法:
 
 - **曲目全部置灰**：属服务端按「账号注册地 + IP 归属地」判定，与会员档位无关。客户端脚本改不了，需让出口地区与注册地一致。
 - **音质设成超高**：服务端下发，改客户端会导致播放失败。
+- **「我的套餐」页「系统发生错误」**：`POST /subscription-view-service/v1/getpage` 用抓包里的 token 直连也是 `200 + grpc-status:0 + 空响应体`，规则没动过这个接口；客户端拿到空 page 就报错，属服务端对免费档的返回值。
 
 
 ## Spotify歌词翻译

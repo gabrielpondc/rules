@@ -9,7 +9,7 @@
     const path = $request.url.replace(/^https?:\/\/[^/]+/, "").split("?")[0];
     const field = /^\/browsita\/v\d+\/browse(?:\/|$)/.test(path) ? 6
       : /^\/casita\/v\d+\/home\/default(?:\/|$)/.test(path) ? 21
-      : /^\/scrollsita\/v\d+\/scroll\/spotify(?:\/|$)/.test(path) ? 30 : 0;
+      : /^\/scrollsita\/v\d+\/scroll\/spotify(?:[\/:?]|$)/.test(path) ? 30 : 0;
     if (status === 200 && field && body instanceof Uint8Array && body.length) {
       let offset = 0;
       let removed = 0;

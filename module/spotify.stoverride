@@ -25,7 +25,7 @@ http:
       name: spotify_json
       type: request
       timeout: 10
-    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(browsita\/v\d+\/browse|casita\/v\d+\/home\/default|scrollsita\/v\d+\/scroll\/spotify)(\/|\?)
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(browsita\/v\d+\/browse|casita\/v\d+\/home\/default|scrollsita\/v\d+\/scroll\/spotify)([\/:?]|$)
       name: spotify_feed_ad
       type: response
       require-body: true
