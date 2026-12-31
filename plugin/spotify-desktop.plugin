@@ -41,6 +41,7 @@ AND,((DOMAIN-SUFFIX,spotify.com),(PROTOCOL,QUIC)),REJECT
 # 让 Spotify 单独走某个代理（可选）：把下面三行的 # 去掉，"节点名" 换成 Loon 里已有的节点或策略组名
 # 插件里的 [Rule] 排在订阅规则前面，能盖过主配置里的 DOMAIN-KEYWORD,spotify
 # 只改 spotify.com 的话只有 API 走新节点，封面和音频 CDN 还在原来的节点，所以 scdn.co / spotifycdn.com 一起写
+# 账号是港区、人在外面被 14 天限制卡住时，把这三行指向香港节点就能让服务端认为你在港区(判定只看出口 IP)
 # DOMAIN-SUFFIX,spotify.com,节点名
 # DOMAIN-SUFFIX,scdn.co,节点名
 # DOMAIN-SUFFIX,spotifycdn.com,节点名

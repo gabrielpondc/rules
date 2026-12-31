@@ -52,6 +52,11 @@ qx去广告无效的解决办法:
 > 改完规则后退出 Spotify 桌面端重开：nebula / customize / remote-config 只在启动时拉一次
 > 已知限制: 音质不支持超高(服务端下发)；桌面首页(GraphQL `home`)暂无免费档样本，未处理
 
+> 14 天地区限制(免费号): 服务端拿「请求出口 IP 的归属地」和账号 `country_code`(nebula 属性里能看到,比如 HK)对比,
+> 境外连续超过 14 天就限制。`country_code` 写进客户端脚本只会改 UI,服务端判定看的是 IP,改不动；
+> 处理方式同手机端: 让 Spotify 的流量走注册地节点——Loon 插件 `[Rule]` 里那三行 `DOMAIN-SUFFIX,spotify.com,...` 的 `#` 去掉填香港节点即可。
+> 判定只看 API(`spotify.com`) 的出口 IP,`scdn.co` / `spotifycdn.com` 是封面和音频 CDN,不参与判定。
+
 | 软件 | 链接 |
 | :-----| :---- |
 | Surge | https://raw.githubusercontent.com/gabrielpondc/rules/master/module/spotify-desktop.module |
