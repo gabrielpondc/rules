@@ -48,6 +48,17 @@ http:
       require-body: true
       binary-mode: true
       timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/pendragon\/
+      name: spotify_pendragon
+      type: response
+      require-body: true
+      binary-mode: true
+      timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(sponsoredplaylist\/v1\/sponsored|vanilla\/v1\/views\/hub2\/nft\/recommendations-in-free-tier-playlist)
+      name: spotify_promo
+      type: response
+      require-body: true
+      timeout: 20
 
 script-providers:
   spotify_caps:
@@ -73,4 +84,10 @@ script-providers:
     interval: 86400
   spotify_pam:
     url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-pam.js
+    interval: 86400
+  spotify_pendragon:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-pendragon.js
+    interval: 86400
+  spotify_promo:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-promo.js
     interval: 86400

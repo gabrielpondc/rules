@@ -51,6 +51,9 @@ qx去广告无效的解决办法:
 | ETag 处理 | 只对 `bootstrap` / `customize` 删 `If-None-Match` | 加上 `nebula`，否则返回 304(无响应体) 脚本无从改写 |
 | 广告 pod | 只靠属性里的 `ads` 与首页推广位剔除 | 新增 `spotify-ad-empty.js`：清空 `/ad-logic/prefetch`、`/ads/v3/ads` 返回的广告 pod（`preroll`/`marquee`/`embedded-npv`/`embedded-playlist` 等 slot 全覆盖，按 slot 回空数组） |
 | 账户页套餐行 | `URL-REGEX` 丢弃 `pam-view-service`（只能隐藏 Free） | 新增 `spotify-pam.js`：改写 `pam-view-service` 返回的 protobuf（`GetPremiumPlanRow` 套餐行 + `pam.v2 GetYourPremiumBadge` 徽章），直接显示 `Spotify Premium` |
+| 赞助歌单 | 原样下发（T-Mobile / Credit Karma 之类） | 新增 `spotify-promo.js`：把 `/sponsoredplaylist/v1/sponsored` 的 `sponsorships` 置空 |
+| 免费档歌单推荐位 | 歌单页插一张 `Only available for Spotify Premium Subscribers` 卡 | 同上脚本：从 `/vanilla/v1/views/hub2/nft/recommendations-in-free-tier-playlist` 的 `body` 里剔掉含 premium 的卡 |
+| 站内信内推弹窗 | `pendragon FetchMessageList` 下发 7 条 Premium 内推（下载 / 音质 / 订阅变更） | 新增 `spotify-pendragon.js`：按 wire format 丢掉含 `Premium`/`upsell`/`pdp:`/`download_button` 的 field 1 消息，连带 field 2 里同 key 的状态 |
 
 为什么这么改（排查结论，基于 2026-12-30 抓包，Spotify 9.2.10.3040 / iOS 27.3.1）：
 
@@ -58,6 +61,7 @@ qx去广告无效的解决办法:
 - 账号档位改由 `GET /nebula/v1/configuration/attributes` 下发：198 条属性，与 bootstrap 的 `accountAttributes` 是同一套 `AccountAttribute`(2=boolValue / 3=longValue / 4=stringValue)。免费档为 `catalogue=free`、`type=free`、`name="Spotify Free"`、`player-license=mft`、`on-demand=false`、`smart-shuffle=FORCED`、`streaming-rules="shuffle-mode"`。该请求带 `If-None-Match`、响应有 `ETag`，所以要一起删头。
 - 广告走 JSON：`/ad-logic/v3/config`(slot 清单)、`/ad-logic/prefetch`(返回 `{"pod":{"stream":[...]}}`)、`/ads/v3/ads?slots=...`。2026-12-31 抓包里出现的 slot：`preroll`(18KB)、`marquee`、`embedded-npv`(27KB，正在播放页那张大卡)、`embedded-playlist`(23KB)。
 - 账户页套餐数据来自 `pam-view-service`，都是小 protobuf：`GET /v1/GetPremiumPlanRow`(63 字节，3/18 号字段 `"Spotify Free"`、4 号 `#B3B3B3`、12 号 `{1:"查看可用套餐"}`、16 号 bool)、`POST /spotify.pam.v2.PamViewService/GetYourPremiumBadge`(25 字节，1 号 `"Spotify Free"`、2 号 1、3 号 `#B3B3B3`)。按 wire format 把字符串换成 `"Spotify Premium"` 即可，不用再 REJECT。
+- 除广告 pod 外还有三处推广位：`GET /sponsoredplaylist/v1/sponsored`(11 条赞助歌单，JSON)、`GET /vanilla/v1/views/hub2/nft/recommendations-in-free-tier-playlist`(6 张卡里 1 张只给 Premium 订阅者，JSON)、`POST /pendragon/.../ClientMessageService/FetchMessageList`(4433 字节 protobuf：field 1 = 7 条内推弹窗，field 2 = 51 条触发 key 的状态；内推那条里带 `Premium` 品牌名和 `upsell:streaming-quality:v1` / `pdp:ios_row_linkout:*` / `spotify:playlist:download_button` 这类 key)。
 
 排查提示：如果抓包里 `device-capabilities` 的 `license` 还是 `mft`、`pam-view-service` 响应里还是 `"Spotify Free"`，说明这份抓包没经过规则引擎（例如手机 Wi-Fi 代理直接指到 Charles/Thor，MITM 看不到明文），先确认链路再怀疑规则。
 
