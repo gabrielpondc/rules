@@ -59,6 +59,12 @@ http:
       type: response
       require-body: true
       timeout: 20
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/subscription-view-service\/
+      name: spotify_sub_page
+      type: response
+      require-body: true
+      binary-mode: true
+      timeout: 20
 
 script-providers:
   spotify_caps:
@@ -90,4 +96,7 @@ script-providers:
     interval: 86400
   spotify_promo:
     url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-promo.js
+    interval: 86400
+  spotify_sub_page:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-sub-page.js
     interval: 86400

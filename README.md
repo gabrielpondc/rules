@@ -55,6 +55,7 @@ qx去广告无效的解决办法:
 | 免费档歌单推荐位 | 歌单页插一张 `Only available for Spotify Premium Subscribers` 卡 | 同上脚本：从 `/vanilla/v1/views/hub2/nft/recommendations-in-free-tier-playlist` 的 `body` 里剔掉含 premium 的卡 |
 | 站内信内推弹窗 | `pendragon FetchMessageList` 下发 7 条 Premium 内推（下载 / 音质 / 订阅变更） | 新增 `spotify-pendragon.js`：按 wire format 丢掉含 `Premium`/`upsell`/`pdp:`/`download_button` 的 field 1 消息，连带 field 2 里同 key 的状态 |
 | 正在播放页推广位 | `scrollsita` 的正则只认 `/scrollsita/v1/scroll/spotify/` 或 `?`，实际路径是 `/scrollsita/v1/scroll/spotify:track:xxx`，`spotify-feed-ad.js` 从未命中 | 分隔符放宽为 `[\/:?]`（`plugin` / `module` / `stoverride` 与脚本内的 path 判断一起改） |
+| 「我的套餐」页 | 免费档 `subscription-view-service/v1/getpage` 返回 `200 + grpc-status:0` + 空 body（合法空 protobuf），客户端渲染成“系统发生错误” | 新增 `spotify-sub-page.js`：响应为空时填回会员号抓到的同一页（套餐卡 + 福利概览卡，已去掉家庭共享成员名单与 CTA 按钮） |
 
 为什么这么改（排查结论，基于 2026-12-30 抓包，Spotify 9.2.10.3040 / iOS 27.3.1）：
 
@@ -63,6 +64,8 @@ qx去广告无效的解决办法:
 - 广告走 JSON：`/ad-logic/v3/config`(slot 清单)、`/ad-logic/prefetch`(返回 `{"pod":{"stream":[...]}}`)、`/ads/v3/ads?slots=...`。2026-12-31 抓包里出现的 slot：`preroll`(18KB)、`marquee`、`embedded-npv`(27KB，正在播放页那张大卡)、`embedded-playlist`(23KB)。
 - 账户页套餐数据来自 `pam-view-service`，都是小 protobuf：`GET /v1/GetPremiumPlanRow`(63 字节，3/18 号字段 `"Spotify Free"`、4 号 `#B3B3B3`、12 号 `{1:"查看可用套餐"}`、16 号 bool)、`POST /spotify.pam.v2.PamViewService/GetYourPremiumBadge`(25 字节，1 号 `"Spotify Free"`、2 号 1、3 号 `#B3B3B3`)。按 wire format 把字符串换成 `"Spotify Premium"` 即可，不用再 REJECT。
 - 除广告 pod 外还有三处推广位：`GET /sponsoredplaylist/v1/sponsored`(11 条赞助歌单，JSON)、`GET /vanilla/v1/views/hub2/nft/recommendations-in-free-tier-playlist`(6 张卡里 1 张只给 Premium 订阅者，JSON)、`POST /pendragon/.../ClientMessageService/FetchMessageList`(4433 字节 protobuf：field 1 = 7 条内推弹窗，field 2 = 51 条触发 key 的状态；内推那条里带 `Premium` 品牌名和 `upsell:streaming-quality:v1` / `pdp:ios_row_linkout:*` / `spotify:playlist:download_button` 这类 key)。
+- 「我的套餐」页由 `POST /subscription-view-service/v1/getpage` 渲染（请求 body 是 protobuf `field 1 = "spotify:account-management:your-premium"`）：免费档服务端回 200 + `grpc-status: 0` + 0 字节（合法空 message），App 就报“系统发生错误”；会员号（Family 抓包）同一接口回 869 字节页面：`1` = 页面标题、`2` = `{1: 套餐卡(subscriptionCard:overview)}` + `{1: 福利概览卡(benefitsCard:list)}`，套餐卡里带家庭共享成员名单（`field 5`）和 CTA（`field 6`）。`spotify-sub-page.js` 只在响应为空时补上那份页面（567 字节，名单和 CTA 已剔除），会员号有内容就原样放行。
+- 会员号的 `pam-view-service` 可作对照：`GetYourPremiumBadge` 回 19 字节 `{1:"Family", 2:2, 3:"#D8A3FF"}`（免费档是 `{1:"Spotify Free", 2:1, 3:"#B3B3B3"}`），`GetPremiumPlanRow` 回 `{3:"Premium Family", 4:"#D8A3FF", 16:2, 18:"Family"}`（免费档 `{3:"Spotify Free", 4:"#B3B3B3", 16:1, 18:"Spotify Free"}`）；`referrals` 对免费档是 503 `Sender is not eligible`，会员号是 200。
 
 排查提示：如果抓包里 `device-capabilities` 的 `license` 还是 `mft`、`pam-view-service` 响应里还是 `"Spotify Free"`，说明这份抓包没经过规则引擎（例如手机 Wi-Fi 代理直接指到 Charles/Thor，MITM 看不到明文），先确认链路再怀疑规则。
 
@@ -92,7 +95,6 @@ Loon 调试级别日志（`[Debug]`）里带 `[JS Console]` 行，可以直接�
 
 - **曲目全部置灰**：属服务端按「账号注册地 + IP 归属地」判定，与会员档位无关。客户端脚本改不了，需让出口地区与注册地一致。
 - **音质设成超高**：服务端下发，改客户端会导致播放失败。
-- **「我的套餐」页「系统发生错误」**：`POST /subscription-view-service/v1/getpage` 用抓包里的 token 直连也是 `200 + grpc-status:0 + 空响应体`，规则没动过这个接口；客户端拿到空 page 就报错，属服务端对免费档的返回值。
 
 
 ## Spotify歌词翻译

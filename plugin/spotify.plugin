@@ -31,6 +31,8 @@ http-response ^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com
 http-response ^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com(?::443)?\/pendragon\/ script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-pendragon.js, requires-body=true, binary-body-mode=true, timeout=20, tag=spotifyPendragon
 # 另外两处 JSON 推广位：赞助歌单 + 免费档歌单页插的 Premium 推荐卡
 http-response ^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com(?::443)?\/(?:sponsoredplaylist\/v1\/sponsored|vanilla\/v1\/views\/hub2\/nft\/recommendations-in-free-tier-playlist)(?:\?.*)?$ script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-promo.js, requires-body=true, timeout=20, tag=spotifyPromo
+# 我的套餐页：免费档 getpage 返回空 body(客户端渲染成"系统发生错误")，这里填回会员号那份页面
+http-response ^https:\/\/(?:spclient\.wg|[\w-]+-spclient(?:\.wg)?)\.spotify\.com(?::443)?\/subscription-view-service\/ script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-sub-page.js, requires-body=true, binary-body-mode=true, timeout=20, tag=spotifySubPage
 
 [Rule]
 # 仅针对 Spotify 的 QUIC，不设置全局 UDP/STUN 丢弃

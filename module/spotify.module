@@ -28,6 +28,7 @@ spotify-pam = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|
 spotify-pendragon = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/pendragon\/,requires-body=1,binary-body-mode=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-pendragon.js,script-update-interval=0
 # 另外两处 JSON 推广位：赞助歌单 + 免费档歌单页插的 Premium 推荐卡
 spotify-promo = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(sponsoredplaylist\/v1\/sponsored|vanilla\/v1\/views\/hub2\/nft\/recommendations-in-free-tier-playlist),requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-promo.js,script-update-interval=0
+spotify-sub-page = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/subscription-view-service\/,requires-body=1,binary-body-mode=1,max-size=0,script-path=https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-sub-page.js,script-update-interval=0
 
 [Rule]
 # 仅针对 Spotify 的 QUIC，不设置全局 UDP/STUN 丢弃
