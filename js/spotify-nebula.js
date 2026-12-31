@@ -81,6 +81,18 @@
         return out;
     }
 
+    // Loon/Surge 的 binary-body-mode 给 Uint8Array，QuanX 的 bodyBytes 是 ArrayBuffer
+    function toU8(raw) {
+        if (!raw || typeof raw === "string") return null;
+        if (raw instanceof Uint8Array) return raw;
+        if (typeof ArrayBuffer !== "undefined") {
+            if (raw instanceof ArrayBuffer) return new Uint8Array(raw);
+            if (ArrayBuffer.isView(raw)) return new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+        }
+        if (Array.isArray(raw)) return new Uint8Array(raw);
+        return null;
+    }
+
     function parseFields(buf) {
         const list = [];
         let pos = 0;
@@ -199,8 +211,8 @@
         const isQuanX = typeof $task !== "undefined";
         const raw = isQuanX ? $response.bodyBytes : $response.body;
         if (status !== 200) throw new Error("status " + status);
-        if (!raw || typeof raw === "string" || !raw.length) throw new Error("non-binary body (check binary-body-mode)");
-        const src = isQuanX ? new Uint8Array(raw) : raw;
+        const src = toU8(raw);
+        if (!src || !src.length) throw new Error("non-binary body (check binary-body-mode)");
         const res = rewrite(src);
         console.log(`[spotify-nebula] ${src.length} -> ${res.out.length} bytes, ${res.changed} attrs`);
         result = isQuanX

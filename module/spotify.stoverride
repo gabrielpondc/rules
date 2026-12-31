@@ -42,6 +42,12 @@ http:
       type: response
       require-body: true
       timeout: 10
+    - match: ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/pam-view-service\/
+      name: spotify_pam
+      type: response
+      require-body: true
+      binary-mode: true
+      timeout: 20
 
 script-providers:
   spotify_caps:
@@ -64,4 +70,7 @@ script-providers:
     interval: 86400
   spotify_ad_empty:
     url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-ad-empty.js
+    interval: 86400
+  spotify_pam:
+    url: https://raw.githubusercontent.com/gabrielpondc/rules/master/js/spotify-pam.js
     interval: 86400
